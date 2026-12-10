@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -10,10 +10,10 @@ from homeassistant.exceptions import ServiceValidationError
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.terminus_byos.api import TerminusAuthenticationError
+from custom_components.terminus_byos.api import TerminusAuthenticationError, TerminusPlaylist
 from custom_components.terminus_byos.const import CONF_FULL_VOLTAGE, DOMAIN
 
-from .conftest import make_device
+from .conftest import SCREENS, make_device
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -125,3 +125,34 @@ async def test_diagnostics_redact_secrets(
     text = str(diag)
     assert "secret" not in text
     assert "AA:BB:CC:DD:EE:FF" not in text
+
+
+async def test_update_screen_service(hass: HomeAssistant, client: MagicMock, config_entry: MockConfigEntry) -> None:
+    """The service finds the screen by label, name or id and sends only given fields."""
+    client.async_update_screen = AsyncMock(return_value=SCREENS[0])
+    await _setup(hass, config_entry)
+    res = await hass.services.async_call(
+        DOMAIN, "update_screen", {"screen": "home", "content": "<p>hi</p>"}, blocking=True, return_response=True
+    )
+    client.async_update_screen.assert_awaited_once_with(10, content="<p>hi</p>")
+    assert res == {"id": 10, "label": SCREENS[0].title}
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "update_screen", {"screen": "12"}, blocking=True)
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "update_screen", {"screen": "nope", "label": "x"}, blocking=True)
+
+
+async def test_delete_screen_service(hass: HomeAssistant, client: MagicMock, config_entry: MockConfigEntry) -> None:
+    """A screen in a playlist is refused; an unused one is deleted."""
+    client.async_delete_screen = AsyncMock()
+    client.async_get_playlists.return_value = [
+        TerminusPlaylist(id=5, name="weekdays", label="Weekdays", current_item_id=None, items={1: 10})
+    ]
+    await _setup(hass, config_entry)
+    with pytest.raises(ServiceValidationError, match="Weekdays"):
+        await hass.services.async_call(DOMAIN, "delete_screen", {"screen": "Home"}, blocking=True)
+    res = await hass.services.async_call(
+        DOMAIN, "delete_screen", {"screen": "Weather"}, blocking=True, return_response=True
+    )
+    client.async_delete_screen.assert_awaited_once_with(12)
+    assert res["id"] == 12

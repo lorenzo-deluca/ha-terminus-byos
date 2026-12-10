@@ -54,5 +54,16 @@
         "default": "mdi:image-frame"
       }
     }
+  },
+  "services": {
+    "set_playlist": {
+      "service": "mdi:playlist-edit"
+    },
+    "update_screen": {
+      "service": "mdi:monitor-edit"
+    },
+    "delete_screen": {
+      "service": "mdi:monitor-off"
+    }
   }
 }

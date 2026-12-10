@@ -114,15 +114,47 @@
   "services": {
     "set_playlist": {
       "name": "Imposta playlist",
-      "description": "Crea o aggiorna una playlist di Terminus perché mostri esattamente queste pagine, in questo ordine.",
+      "description": "Crea una playlist o ne sostituisce le schermate, indicate per etichetta o nome.",
       "fields": {
         "playlist": {
           "name": "Playlist",
-          "description": "Etichetta o nome; viene creata se non esiste."
+          "description": "Etichetta o nome; creata se non esiste."
         },
         "screens": {
-          "name": "Pagine",
-          "description": "Etichette o nomi delle pagine, nell'ordine di visualizzazione."
+          "name": "Schermate",
+          "description": "Etichette o nomi, in ordine."
+        }
+      }
+    },
+    "update_screen": {
+      "name": "Aggiorna schermata",
+      "description": "Sostituisce il contenuto HTML o l'immagine di una schermata, o la rinomina. Terminus la ridisegna.",
+      "fields": {
+        "screen": {
+          "name": "Schermata",
+          "description": "Etichetta, nome o id."
+        },
+        "content": {
+          "name": "Contenuto",
+          "description": "HTML che Terminus trasforma in immagine."
+        },
+        "uri": {
+          "name": "URL immagine",
+          "description": "Indirizzo di un'immagine da mostrare."
+        },
+        "label": {
+          "name": "Nuova etichetta",
+          "description": ""
+        }
+      }
+    },
+    "delete_screen": {
+      "name": "Elimina schermata",
+      "description": "Elimina una schermata non usata da nessuna playlist.",
+      "fields": {
+        "screen": {
+          "name": "Schermata",
+          "description": "Etichetta, nome o id."
         }
       }
     }

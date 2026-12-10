@@ -22,8 +22,8 @@ The integration logs in to Terminus with your web login and polls its API every
   the sleep schedule, so a sleeping display is not reported offline.
 - **Control**: refresh rate, playlist, sleep mode and its start and end times,
   firmware auto-update.
-- **Content**: the screen the device is showing (name and image preview), and a
-  service that creates or rewrites playlists.
+- **Content**: the screen the device is showing (name and image preview), and
+  services that rewrite playlists and update or delete screens.
 - **Firmware**: an update entity that compares the device with the newest firmware
   Terminus holds.
 - **Blueprints**: notifications, a refresh rate that follows presence, and a
@@ -127,10 +127,14 @@ use the adaptive refresh blueprint.
 Wi-Fi and downloads an image, which takes 5–10 s. Changing pages every 2 minutes
 drains the battery in one to three weeks, while a 15–60 minute refresh lasts months.
 
-## Service: `terminus_byos.set_playlist`
+## Services
 
-Creates a playlist, or replaces the screens of an existing one, using screen
-**labels or names** as shown in Terminus (case-insensitive).
+Screens and playlists are given by **label or name** as shown in Terminus
+(case-insensitive); a screen can also be given by id.
+
+### `terminus_byos.set_playlist`
+
+Creates a playlist, or replaces the screens of an existing one.
 
 ```yaml
 action: terminus_byos.set_playlist
@@ -141,6 +145,24 @@ response_variable: result   # optional: {id, label, created, screen_ids}
 ```
 
 To assign it to a device, select it on the **Playlist** entity.
+
+### `terminus_byos.update_screen`
+
+Replaces a screen's HTML `content` or image `uri`, or renames it (`label`).
+Terminus renders the screen again. Useful for the built-in **Sleep** screen,
+which Terminus creates once and then reuses:
+
+```yaml
+action: terminus_byos.update_screen
+data:
+  screen: Sleep 1
+  content: "<main style='background:#000;color:#fff'><h1>Good night</h1></main>"
+```
+
+### `terminus_byos.delete_screen`
+
+Deletes a screen. Screens still in a playlist are refused, so remove them
+from playlists first.
 
 ## Blueprints
 

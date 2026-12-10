@@ -11,3 +11,30 @@ set_playlist:
       selector:
         text:
           multiple: true
+update_screen:
+  fields:
+    screen:
+      required: true
+      example: Sleep 1
+      selector:
+        text:
+    content:
+      example: "<main><h1>Good night</h1></main>"
+      selector:
+        text:
+          multiline: true
+    uri:
+      example: https://example.com/sleep.png
+      selector:
+        text:
+          type: url
+    label:
+      selector:
+        text:
+delete_screen:
+  fields:
+    screen:
+      required: true
+      example: Old home
+      selector:
+        text:

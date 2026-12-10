@@ -136,3 +136,19 @@ def test_absolute_url(hass: HomeAssistant) -> None:
     client = TerminusClient(URL, "u", "p", None)  # type: ignore[arg-type]
     assert client.absolute_url("/uploads/a.png") == f"{URL}/uploads/a.png"
     assert client.absolute_url("https://cdn/x.png") == "https://cdn/x.png"
+
+
+async def test_update_and_delete_screen(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Screens are patched under a ``screen`` key and deleted by id."""
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    aioclient_mock.patch(
+        f"{URL}/api/screens/10",
+        json={"data": {"id": 10, "label": "Sleep", "name": "sleep", "model_id": 1, "uri": "/s.png"}},
+    )
+    aioclient_mock.delete(f"{URL}/api/screens/10", json={"data": {"id": 10}})
+    client = _client(hass)
+    screen = await client.async_update_screen(10, content="<p>x</p>")
+    assert screen.id == 10
+    assert aioclient_mock.mock_calls[-1][2] == {"screen": {"content": "<p>x</p>"}}
+    await client.async_delete_screen(10)
+    assert aioclient_mock.mock_calls[-1][0] == "DELETE"

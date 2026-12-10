@@ -114,7 +114,7 @@
   "services": {
     "set_playlist": {
       "name": "Set playlist",
-      "description": "Create or update a Terminus playlist so it shows exactly these screens, in this order.",
+      "description": "Create a playlist, or replace its screens, by screen label or name.",
       "fields": {
         "playlist": {
           "name": "Playlist",
@@ -122,7 +122,39 @@
         },
         "screens": {
           "name": "Screens",
-          "description": "Screen labels or names, in display order."
+          "description": "Screen labels or names, in order."
+        }
+      }
+    },
+    "update_screen": {
+      "name": "Update screen",
+      "description": "Replace a screen's HTML content or image URL, or rename it. Terminus renders it again.",
+      "fields": {
+        "screen": {
+          "name": "Screen",
+          "description": "Label, name or id."
+        },
+        "content": {
+          "name": "Content",
+          "description": "HTML that Terminus renders to an image."
+        },
+        "uri": {
+          "name": "Image URL",
+          "description": "URL of an image to show instead."
+        },
+        "label": {
+          "name": "New label",
+          "description": ""
+        }
+      }
+    },
+    "delete_screen": {
+      "name": "Delete screen",
+      "description": "Delete a screen that no playlist uses.",
+      "fields": {
+        "screen": {
+          "name": "Screen",
+          "description": "Label, name or id."
         }
       }
     }

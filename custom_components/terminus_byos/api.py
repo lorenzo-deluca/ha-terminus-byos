@@ -24,7 +24,7 @@ import socket
 from typing import Any, Self
 
 from aiohttp import ClientError, ClientResponse, ClientSession
-from aiohttp.hdrs import METH_GET, METH_PATCH, METH_POST
+from aiohttp.hdrs import METH_DELETE, METH_GET, METH_PATCH, METH_POST
 from yarl import URL
 
 from .const import LOGGER
@@ -384,6 +384,17 @@ class TerminusClient:
         if not isinstance(data, dict) or not isinstance(data.get("data"), dict):
             raise TerminusError("Unexpected response from Terminus playlist save")
         return TerminusPlaylist.from_dict(data["data"])
+
+    async def async_update_screen(self, screen_id: int, **fields: Any) -> TerminusScreen:
+        """Patch a screen (label, HTML ``content`` or image ``uri``); Terminus re-renders it."""
+        data = await self._request(METH_PATCH, f"/api/screens/{screen_id}", json={"screen": fields})
+        if not isinstance(data, dict) or not isinstance(data.get("data"), dict):
+            raise TerminusError("Unexpected response from Terminus screen update")
+        return TerminusScreen.from_dict(data["data"])
+
+    async def async_delete_screen(self, screen_id: int) -> None:
+        """Delete a screen."""
+        await self._request(METH_DELETE, f"/api/screens/{screen_id}")
 
     def absolute_url(self, uri: str) -> str:
         """Return an absolute URL for a Terminus relative URI."""
