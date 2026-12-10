@@ -14,6 +14,7 @@ from custom_components.terminus_byos.api import (
     TerminusAuthenticationError,
     TerminusClient,
     TerminusConnectionError,
+    TerminusDevice,
     TerminusError,
     TerminusPlaylist,
     normalize_url,
@@ -55,6 +56,28 @@ def test_playlist_parsing() -> None:
     assert pl.items == {1: 10, 2: 11}
     assert pl.current_screen_id == 11
     assert pl.title == "Weekdays"
+    assert pl.mode is None
+
+
+def test_playlist_items_follow_position() -> None:
+    """Items come out in playlist order, whatever order Terminus lists them in."""
+    pl = TerminusPlaylist.from_dict(
+        {
+            "id": 5,
+            "mode": "manual",
+            "items": [{"id": 2, "screen_id": 11, "position": 2}, {"id": 1, "screen_id": 10, "position": 1}],
+        }
+    )
+    assert list(pl.items.values()) == [10, 11]
+    assert pl.mode == "manual"
+
+
+def test_device_settings_are_optional() -> None:
+    """Settings an older Terminus does not report parse as None."""
+    device = TerminusDevice.from_dict(DEVICE_PAYLOAD)
+    assert (device.command, device.touch_bar, device.image_timeout) == ("screen_forward", "tap", 0)
+    old = TerminusDevice.from_dict({"id": 1})
+    assert (old.command, old.display_compatibility, old.image_timeout, old.panel_revision) == (None,) * 4
 
 
 def _client(hass: HomeAssistant) -> TerminusClient:
@@ -156,6 +179,11 @@ async def test_save_playlist(hass: HomeAssistant, aioclient_mock: AiohttpClientM
     }
     await client.async_save_playlist(7, name="weekend", label="Weekend", screen_ids=[12])
     assert aioclient_mock.mock_calls[-1][0] == "PATCH"
+    # Without screen ids the items are left alone; other attributes pass through.
+    await client.async_save_playlist(7, name="weekend", label="Weekend", mode="manual", current_item_id=1)
+    assert aioclient_mock.mock_calls[-1][2] == {
+        "playlist": {"name": "weekend", "label": "Weekend", "mode": "manual", "current_item_id": 1}
+    }
 
 
 def test_absolute_url(hass: HomeAssistant) -> None:
@@ -179,3 +207,16 @@ async def test_update_and_delete_screen(hass: HomeAssistant, aioclient_mock: Aio
     assert aioclient_mock.mock_calls[-1][2] == {"screen": {"content": "<p>x</p>"}}
     await client.async_delete_screen(10)
     assert aioclient_mock.mock_calls[-1][0] == "DELETE"
+
+
+async def test_create_screen(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A screen is created by posting its fields under a ``screen`` key."""
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    aioclient_mock.post(
+        f"{URL}/api/screens", json={"data": {"id": 13, "label": "Demo", "name": "demo", "uri": "/uploads/d.png"}}
+    )
+    screen = await _client(hass).async_create_screen(model_id=1, name="demo", label="Demo", content="<p>x</p>")
+    assert screen.id == 13
+    assert aioclient_mock.mock_calls[-1][2] == {
+        "screen": {"model_id": 1, "name": "demo", "label": "Demo", "content": "<p>x</p>"}
+    }

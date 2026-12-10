@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0
+
+### Added
+- **Button action** select: what the button on the back of the device does.
+- Touch bar and display profile selects, display compatibility switch and image timeout number (disabled by default).
+- Service `terminus_byos.show_screen`: make a playlist jump to one of its screens.
+- Service `terminus_byos.create_screen`: create a screen from HTML or an image URL, optionally in a playlist.
+- `set_playlist` takes `mode` (`automatic` or `manual`); `update_screen` takes `dither` and `preprocessed`.
+- All services take `config_entry_id`, for setups with more than one Terminus server.
+- The panel revision is shown as the device's hardware version; `playlist_mode` is an attribute of the current screen.
+
+### Fixed
+- `update_screen` with only a `label` reached Terminus and failed there: Terminus renders on every screen write, so `content` or `uri` is now required.
+- `set_playlist` left an existing playlist without a current screen, which makes a manual playlist show an error. It now stays on the screen it was showing, or starts from the first.
+- The **Online** sensor counted the sleep hours in Home Assistant's time zone. Terminus applies them in its own (often UTC in a container), so a sleeping display could be reported offline.
+- Playlist screens are listed in playlist order.
+- The firmware version on the device page follows firmware updates without a restart.
+- Diagnostics redact the login email.
+- Blueprint import links pointed at a branch that does not exist.
+
 ## 0.4.1
 
 ### Fixed

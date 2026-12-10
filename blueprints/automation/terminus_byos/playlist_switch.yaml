@@ -4,7 +4,7 @@ blueprint:
     Switches a TRMNL device between two playlists from a binary sensor, for
     example a workday sensor: one playlist while it is on, the other while off.
   domain: automation
-  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/main/blueprints/automation/terminus_byos/playlist_switch.yaml
+  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/master/blueprints/automation/terminus_byos/playlist_switch.yaml
   input:
     condition_sensor:
       name: Condition (binary sensor)
@@ -13,6 +13,7 @@ blueprint:
           filter: { domain: binary_sensor }
     playlist_select:
       name: Playlist entity
+      description: The device's "Playlist" entity (not "Button action").
       selector:
         entity:
           filter: { integration: terminus_byos, domain: select }

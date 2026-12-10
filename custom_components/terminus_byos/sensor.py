@@ -63,6 +63,7 @@ def _current_screen_attrs(data: TerminusData, device: TerminusDevice) -> dict[st
         "screen_id": screen.id if screen else None,
         "screen_name": screen.name if screen else None,
         "playlist": playlist.title if playlist else None,
+        "playlist_mode": playlist.mode if playlist else None,
         "playlist_screens": [
             data.screens[sid].title if sid in data.screens else sid
             for sid in (playlist.items.values() if playlist else [])

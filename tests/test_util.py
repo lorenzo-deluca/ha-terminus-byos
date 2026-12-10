@@ -99,3 +99,13 @@ def test_sleep_enabled() -> None:
     assert make_device().sleep_enabled
     assert not make_device(sleep_stop_at=None).sleep_enabled
     assert make_device().sleep_start_at == time(20, 0)
+
+
+def test_sleep_window_follows_the_server_time_zone() -> None:
+    """Terminus applies the sleep times in its own zone, not in Home Assistant's."""
+    dt_util.set_default_time_zone(ZoneInfo("Europe/Rome"))
+    # A Terminus running in UTC: the device sleeps 20:00-07:30 UTC.
+    device = make_device(synced_at="2026-12-09T19:55:00+00:00", refresh_rate=900)
+    morning = datetime(2026, 12, 10, 7, 40, tzinfo=dt_util.UTC)
+    assert awake_gap(device, morning) == timedelta(minutes=15)
+    assert is_connected(device, morning) is True

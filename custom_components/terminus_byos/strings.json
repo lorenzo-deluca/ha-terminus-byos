@@ -30,9 +30,6 @@
   },
   "entity": {
     "sensor": {
-      "battery_voltage": {
-        "name": "Battery voltage"
-      },
       "wifi_band": {
         "name": "Wi-Fi band"
       },
@@ -58,6 +55,9 @@
       },
       "firmware_auto_update": {
         "name": "Firmware auto update"
+      },
+      "display_compatibility": {
+        "name": "Display compatibility"
       }
     },
     "time": {
@@ -79,11 +79,40 @@
     "number": {
       "refresh_rate": {
         "name": "Refresh rate"
+      },
+      "image_timeout": {
+        "name": "Image timeout"
       }
     },
     "select": {
       "playlist": {
         "name": "Playlist"
+      },
+      "command": {
+        "name": "Button action",
+        "state": {
+          "identify": "Identify",
+          "screen_backward": "Previous screen",
+          "screen_first": "First screen",
+          "screen_forward": "Next screen",
+          "screen_last": "Last screen",
+          "screen_wipe": "Screen wipe"
+        }
+      },
+      "touch_bar": {
+        "name": "Touch bar",
+        "state": {
+          "tap": "Tap",
+          "swipe": "Swipe"
+        }
+      },
+      "display_profile": {
+        "name": "Display profile",
+        "state": {
+          "default": "Default",
+          "a": "A",
+          "b": "B"
+        }
       }
     },
     "update": {
@@ -123,12 +152,20 @@
         "screens": {
           "name": "Screens",
           "description": "Screen labels or names, in order."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Automatic: every check-in moves to the next screen. Manual: the playlist stays on its current screen. Left out, the mode does not change."
+        },
+        "config_entry_id": {
+          "name": "Terminus server",
+          "description": "Only needed when several Terminus servers are configured."
         }
       }
     },
     "update_screen": {
       "name": "Update screen",
-      "description": "Replace a screen's HTML content or image URL, or rename it. Terminus renders it again.",
+      "description": "Replace a screen's HTML content or image URL. Terminus renders it again.",
       "fields": {
         "screen": {
           "name": "Screen",
@@ -144,7 +181,19 @@
         },
         "label": {
           "name": "New label",
-          "description": ""
+          "description": "Optional. Sent with the new content or image."
+        },
+        "dither": {
+          "name": "Dither",
+          "description": "Dither the image. Good for photos."
+        },
+        "preprocessed": {
+          "name": "Preprocessed",
+          "description": "The image is already sized and converted for the device; Terminus stores it as it is."
+        },
+        "config_entry_id": {
+          "name": "Terminus server",
+          "description": "Only needed when several Terminus servers are configured."
         }
       }
     },
@@ -155,6 +204,70 @@
         "screen": {
           "name": "Screen",
           "description": "Label, name or id."
+        },
+        "config_entry_id": {
+          "name": "Terminus server",
+          "description": "Only needed when several Terminus servers are configured."
+        }
+      }
+    },
+    "show_screen": {
+      "name": "Show screen",
+      "description": "Make a playlist jump to one of its screens. The device shows it at its next check-in.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Label, name or id."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "Label, name or id of a screen in the playlist."
+        },
+        "config_entry_id": {
+          "name": "Terminus server",
+          "description": "Only needed when several Terminus servers are configured."
+        }
+      }
+    },
+    "create_screen": {
+      "name": "Create screen",
+      "description": "Create a screen from HTML or an image URL. Terminus renders it for one device model.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Unique name, for example ha-dashboard."
+        },
+        "label": {
+          "name": "Label",
+          "description": "Shown in Terminus. Defaults to the name."
+        },
+        "content": {
+          "name": "Content",
+          "description": "HTML that Terminus renders to an image."
+        },
+        "uri": {
+          "name": "Image URL",
+          "description": "URL of an image to show instead."
+        },
+        "dither": {
+          "name": "Dither",
+          "description": "Dither the image. Good for photos."
+        },
+        "preprocessed": {
+          "name": "Preprocessed",
+          "description": "The image is already sized and converted for the device; Terminus stores it as it is."
+        },
+        "model": {
+          "name": "Model",
+          "description": "Label, name or id of the device model. Not needed when all your devices are the same model."
+        },
+        "playlist": {
+          "name": "Playlist",
+          "description": "Add the new screen at the end of this playlist (label, name or id)."
+        },
+        "config_entry_id": {
+          "name": "Terminus server",
+          "description": "Only needed when several Terminus servers are configured."
         }
       }
     }

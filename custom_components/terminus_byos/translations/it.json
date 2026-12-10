@@ -30,9 +30,6 @@
   },
   "entity": {
     "sensor": {
-      "battery_voltage": {
-        "name": "Tensione batteria"
-      },
       "wifi_band": {
         "name": "Banda Wi-Fi"
       },
@@ -66,6 +63,9 @@
       },
       "firmware_auto_update": {
         "name": "Aggiornamento firmware automatico"
+      },
+      "display_compatibility": {
+        "name": "Compatibilità display"
       }
     },
     "time": {
@@ -79,11 +79,40 @@
     "number": {
       "refresh_rate": {
         "name": "Intervallo di aggiornamento"
+      },
+      "image_timeout": {
+        "name": "Timeout immagine"
       }
     },
     "select": {
       "playlist": {
         "name": "Playlist"
+      },
+      "command": {
+        "name": "Azione del pulsante",
+        "state": {
+          "identify": "Identifica",
+          "screen_backward": "Schermata precedente",
+          "screen_first": "Prima schermata",
+          "screen_forward": "Schermata successiva",
+          "screen_last": "Ultima schermata",
+          "screen_wipe": "Pulizia schermo"
+        }
+      },
+      "touch_bar": {
+        "name": "Touch bar",
+        "state": {
+          "tap": "Tocco",
+          "swipe": "Scorrimento"
+        }
+      },
+      "display_profile": {
+        "name": "Profilo display",
+        "state": {
+          "default": "Predefinito",
+          "a": "A",
+          "b": "B"
+        }
       }
     },
     "update": {
@@ -123,12 +152,20 @@
         "screens": {
           "name": "Schermate",
           "description": "Etichette o nomi, in ordine."
+        },
+        "mode": {
+          "name": "Modalità",
+          "description": "Automatica: a ogni collegamento si passa alla schermata successiva. Manuale: la playlist resta sulla schermata attuale. Se omessa, la modalità non cambia."
+        },
+        "config_entry_id": {
+          "name": "Server Terminus",
+          "description": "Serve solo se sono configurati più server Terminus."
         }
       }
     },
     "update_screen": {
       "name": "Aggiorna schermata",
-      "description": "Sostituisce il contenuto HTML o l'immagine di una schermata, o la rinomina. Terminus la ridisegna.",
+      "description": "Sostituisce il contenuto HTML o l'immagine di una schermata. Terminus la ridisegna.",
       "fields": {
         "screen": {
           "name": "Schermata",
@@ -144,7 +181,19 @@
         },
         "label": {
           "name": "Nuova etichetta",
-          "description": ""
+          "description": "Facoltativa. Inviata insieme al nuovo contenuto o alla nuova immagine."
+        },
+        "dither": {
+          "name": "Retinatura",
+          "description": "Applica la retinatura (dithering) all'immagine. Adatta alle foto."
+        },
+        "preprocessed": {
+          "name": "Già elaborata",
+          "description": "L'immagine ha già dimensioni e formato del dispositivo; Terminus la salva così com'è."
+        },
+        "config_entry_id": {
+          "name": "Server Terminus",
+          "description": "Serve solo se sono configurati più server Terminus."
         }
       }
     },
@@ -155,6 +204,70 @@
         "screen": {
           "name": "Schermata",
           "description": "Etichetta, nome o id."
+        },
+        "config_entry_id": {
+          "name": "Server Terminus",
+          "description": "Serve solo se sono configurati più server Terminus."
+        }
+      }
+    },
+    "show_screen": {
+      "name": "Mostra schermata",
+      "description": "Porta una playlist su una delle sue schermate. Il dispositivo la mostra al prossimo collegamento.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Etichetta, nome o id."
+        },
+        "screen": {
+          "name": "Schermata",
+          "description": "Etichetta, nome o id di una schermata della playlist."
+        },
+        "config_entry_id": {
+          "name": "Server Terminus",
+          "description": "Serve solo se sono configurati più server Terminus."
+        }
+      }
+    },
+    "create_screen": {
+      "name": "Crea schermata",
+      "description": "Crea una schermata da HTML o dall'URL di un'immagine. Terminus la disegna per un modello di dispositivo.",
+      "fields": {
+        "name": {
+          "name": "Nome",
+          "description": "Nome univoco, per esempio ha-dashboard."
+        },
+        "label": {
+          "name": "Etichetta",
+          "description": "Mostrata in Terminus. Se omessa, è uguale al nome."
+        },
+        "content": {
+          "name": "Contenuto",
+          "description": "HTML che Terminus trasforma in immagine."
+        },
+        "uri": {
+          "name": "URL immagine",
+          "description": "Indirizzo di un'immagine da mostrare."
+        },
+        "dither": {
+          "name": "Retinatura",
+          "description": "Applica la retinatura (dithering) all'immagine. Adatta alle foto."
+        },
+        "preprocessed": {
+          "name": "Già elaborata",
+          "description": "L'immagine ha già dimensioni e formato del dispositivo; Terminus la salva così com'è."
+        },
+        "model": {
+          "name": "Modello",
+          "description": "Etichetta, nome o id del modello. Non serve se tutti i dispositivi sono dello stesso modello."
+        },
+        "playlist": {
+          "name": "Playlist",
+          "description": "Aggiunge la nuova schermata in fondo a questa playlist (etichetta, nome o id)."
+        },
+        "config_entry_id": {
+          "name": "Server Terminus",
+          "description": "Serve solo se sono configurati più server Terminus."
         }
       }
     }

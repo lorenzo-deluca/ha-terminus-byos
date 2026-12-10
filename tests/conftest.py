@@ -40,6 +40,12 @@ DEVICE_PAYLOAD: dict[str, Any] = {
     "wake_duration": 8100,
     "width": 800,
     "height": 480,
+    "command": "screen_forward",
+    "touch_bar": "tap",
+    "display_profile": "default",
+    "display_compatibility": False,
+    "image_timeout": 0,
+    "panel_revision": "abcdef12",
     "sleep_start_at": "20:00:00",
     "sleep_stop_at": "07:30:00",
     "synced_at": None,
@@ -68,6 +74,15 @@ PLAYLISTS = [
 FIRMWARE = [TerminusFirmware(id=1, version="1.8.20", model_ids=(1,))]
 
 
+def save_playlist(pid: int | None, *, name: str, label: str, screen_ids: list[int] | None = None, **fields: Any):
+    """Answer like Terminus: a new playlist starts on its first item, replaced items lose the current one."""
+    items = {100 + i: sid for i, sid in enumerate(screen_ids or [])}
+    current = fields.get("current_item_id") or (next(iter(items), None) if pid is None else None)
+    return TerminusPlaylist(
+        id=pid or 7, name=name, label=label, current_item_id=current, items=items, mode=fields.get("mode")
+    )
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Load custom_components/ in every test."""
@@ -92,15 +107,7 @@ def client() -> Generator[MagicMock]:
     mock.async_get_firmware = AsyncMock(return_value=list(FIRMWARE))
     mock.async_update_device = AsyncMock(side_effect=lambda device_id, **f: make_device(**f))
     mock.async_set_sleep = AsyncMock(return_value=make_device())
-    mock.async_save_playlist = AsyncMock(
-        side_effect=lambda pid, *, name, label, screen_ids: TerminusPlaylist(
-            id=pid or 7,
-            name=name,
-            label=label,
-            current_item_id=None,
-            items={i: sid for i, sid in enumerate(screen_ids)},
-        )
-    )
+    mock.async_save_playlist = AsyncMock(side_effect=save_playlist)
     mock.absolute_url = lambda uri: f"{URL}/{uri.lstrip('/')}"
     with (
         patch("custom_components.terminus_byos.coordinator.TerminusClient", return_value=mock),

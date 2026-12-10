@@ -7,12 +7,12 @@ from datetime import date, time
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
-from homeassistant.const import CONF_PASSWORD
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 
 from .coordinator import TerminusConfigEntry
 
-TO_REDACT = {CONF_PASSWORD, "mac_address"}
+TO_REDACT = {CONF_PASSWORD, CONF_USERNAME, "mac_address"}
 
 
 def _jsonable(value: Any) -> Any:

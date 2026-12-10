@@ -29,6 +29,9 @@
       },
       "firmware_auto_update": {
         "default": "mdi:update"
+      },
+      "display_compatibility": {
+        "default": "mdi:monitor-shimmer"
       }
     },
     "time": {
@@ -42,11 +45,23 @@
     "number": {
       "refresh_rate": {
         "default": "mdi:timer-refresh-outline"
+      },
+      "image_timeout": {
+        "default": "mdi:timer-sand"
       }
     },
     "select": {
       "playlist": {
         "default": "mdi:playlist-play"
+      },
+      "command": {
+        "default": "mdi:gesture-tap-button"
+      },
+      "touch_bar": {
+        "default": "mdi:gesture-swipe-horizontal"
+      },
+      "display_profile": {
+        "default": "mdi:tune"
       }
     },
     "image": {
@@ -64,6 +79,12 @@
     },
     "delete_screen": {
       "service": "mdi:monitor-off"
+    },
+    "show_screen": {
+      "service": "mdi:monitor-eye"
+    },
+    "create_screen": {
+      "service": "mdi:image-plus"
     }
   }
 }
