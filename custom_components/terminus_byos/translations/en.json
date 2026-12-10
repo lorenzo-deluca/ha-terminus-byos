@@ -1,0 +1,146 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Terminus (TRMNL BYOS)",
+        "description": "Enter the address of your Terminus server and the login you use for its web interface.",
+        "data": {
+          "url": "Server URL",
+          "username": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "url": "Base URL of the Terminus server, for example {example_url}.",
+          "username": "Email address of your Terminus user.",
+          "password": "Password of your Terminus user."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "invalid_url": "Invalid server URL",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This Terminus server is already configured",
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Re-configuration was successful"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_voltage": {
+        "name": "Battery voltage"
+      },
+      "wifi_band": {
+        "name": "Wi-Fi band"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      },
+      "firmware_version": {
+        "name": "Firmware version"
+      },
+      "wake_reason": {
+        "name": "Wake reason"
+      },
+      "wake_duration": {
+        "name": "Wake duration"
+      },
+      "current_screen": {
+        "name": "Current screen"
+      }
+    },
+    "switch": {
+      "sleep_mode": {
+        "name": "Sleep mode"
+      },
+      "firmware_auto_update": {
+        "name": "Firmware auto update"
+      }
+    },
+    "time": {
+      "sleep_start": {
+        "name": "Sleep start time"
+      },
+      "sleep_stop": {
+        "name": "Sleep end time"
+      }
+    },
+    "binary_sensor": {
+      "battery_low": {
+        "name": "Battery low"
+      },
+      "online": {
+        "name": "Online"
+      }
+    },
+    "number": {
+      "refresh_rate": {
+        "name": "Refresh rate"
+      }
+    },
+    "select": {
+      "playlist": {
+        "name": "Playlist"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "image": {
+      "screen": {
+        "name": "Screen"
+      }
+    }
+  },
+  "exceptions": {
+    "action_error": {
+      "message": "An error occurred while communicating with Terminus: {error}"
+    },
+    "authentication_error": {
+      "message": "Authentication failed. Please check the Terminus login and password."
+    },
+    "update_error": {
+      "message": "An error occurred while communicating with Terminus: {error}"
+    },
+    "unknown_playlist": {
+      "message": "Unknown playlist: {playlist}"
+    }
+  },
+  "services": {
+    "set_playlist": {
+      "name": "Set playlist",
+      "description": "Create or update a Terminus playlist so it shows exactly these screens, in this order.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Label or name; created when missing."
+        },
+        "screens": {
+          "name": "Screens",
+          "description": "Screen labels or names, in display order."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Battery",
+        "description": "Calibrate the battery percentage and the low battery warning.",
+        "data": {
+          "full_voltage": "Voltage of a full battery",
+          "low_battery": "Low battery threshold"
+        },
+        "data_description": {
+          "full_voltage": "What the device reports at rest right after a full charge. 4.20 V is a standard LiPo cell; some TRMNL OG units read lower (e.g. 4.07 V).",
+          "low_battery": "The battery low sensor turns on below this percentage."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+blueprint:
+  name: Terminus – low battery notification
+  description: Runs your actions when a TRMNL device's "Battery low" sensor turns on.
+  domain: automation
+  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/main/blueprints/automation/terminus_byos/low_battery_notify.yaml
+  input:
+    battery_low:
+      name: Battery low sensor
+      selector:
+        entity:
+          filter: { integration: terminus_byos, domain: binary_sensor, device_class: battery }
+    battery:
+      name: Battery sensor
+      selector:
+        entity:
+          filter: { integration: terminus_byos, domain: sensor, device_class: battery }
+    actions:
+      name: Actions
+      description: For example a notify action. The variable `percent` holds the battery level.
+      selector:
+        action: {}
+mode: single
+triggers:
+  - trigger: state
+    entity_id: !input battery_low
+    from: "off"
+    to: "on"
+variables:
+  battery: !input battery
+  percent: "{{ states(battery) }}"
+actions: !input actions

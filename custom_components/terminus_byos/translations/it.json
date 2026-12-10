@@ -1,0 +1,146 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega Terminus (TRMNL BYOS)",
+        "description": "Inserisci l'indirizzo del server Terminus e le credenziali che usi per la sua interfaccia web.",
+        "data": {
+          "url": "URL del server",
+          "username": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "url": "Indirizzo base del server Terminus, per esempio {example_url}.",
+          "username": "Email del tuo utente Terminus.",
+          "password": "Password del tuo utente Terminus."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile connettersi",
+      "invalid_auth": "Credenziali non valide",
+      "invalid_url": "URL del server non valido",
+      "unknown": "Errore imprevisto"
+    },
+    "abort": {
+      "already_configured": "Questo server Terminus è già configurato",
+      "reauth_successful": "Nuova autenticazione riuscita",
+      "reconfigure_successful": "Riconfigurazione riuscita"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_voltage": {
+        "name": "Tensione batteria"
+      },
+      "wifi_band": {
+        "name": "Banda Wi-Fi"
+      },
+      "last_seen": {
+        "name": "Ultimo collegamento"
+      },
+      "firmware_version": {
+        "name": "Versione firmware"
+      },
+      "wake_reason": {
+        "name": "Motivo risveglio"
+      },
+      "wake_duration": {
+        "name": "Durata risveglio"
+      },
+      "current_screen": {
+        "name": "Pagina attuale"
+      }
+    },
+    "binary_sensor": {
+      "battery_low": {
+        "name": "Batteria bassa"
+      },
+      "online": {
+        "name": "Collegamento"
+      }
+    },
+    "switch": {
+      "sleep_mode": {
+        "name": "Pausa notturna"
+      },
+      "firmware_auto_update": {
+        "name": "Aggiornamento firmware automatico"
+      }
+    },
+    "time": {
+      "sleep_start": {
+        "name": "Inizio pausa notturna"
+      },
+      "sleep_stop": {
+        "name": "Fine pausa notturna"
+      }
+    },
+    "number": {
+      "refresh_rate": {
+        "name": "Intervallo di aggiornamento"
+      }
+    },
+    "select": {
+      "playlist": {
+        "name": "Playlist"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "image": {
+      "screen": {
+        "name": "Anteprima display"
+      }
+    }
+  },
+  "exceptions": {
+    "action_error": {
+      "message": "Errore di comunicazione con Terminus: {error}"
+    },
+    "authentication_error": {
+      "message": "Autenticazione non riuscita. Controlla email e password di Terminus."
+    },
+    "update_error": {
+      "message": "Errore di comunicazione con Terminus: {error}"
+    },
+    "unknown_playlist": {
+      "message": "Playlist sconosciuta: {playlist}"
+    }
+  },
+  "services": {
+    "set_playlist": {
+      "name": "Imposta playlist",
+      "description": "Crea o aggiorna una playlist di Terminus perché mostri esattamente queste pagine, in questo ordine.",
+      "fields": {
+        "playlist": {
+          "name": "Playlist",
+          "description": "Etichetta o nome; viene creata se non esiste."
+        },
+        "screens": {
+          "name": "Pagine",
+          "description": "Etichette o nomi delle pagine, nell'ordine di visualizzazione."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Batteria",
+        "description": "Taratura della percentuale di batteria e dell'avviso di batteria bassa.",
+        "data": {
+          "full_voltage": "Tensione a batteria piena",
+          "low_battery": "Soglia di batteria bassa"
+        },
+        "data_description": {
+          "full_voltage": "Quanto segna il dispositivo a riposo subito dopo una carica completa. 4,20 V è il valore standard di una cella LiPo; alcuni TRMNL OG segnano meno (es. 4,07 V).",
+          "low_battery": "Il sensore di batteria bassa si accende sotto questa percentuale."
+        }
+      }
+    }
+  }
+}

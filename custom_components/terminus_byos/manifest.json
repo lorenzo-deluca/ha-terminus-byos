@@ -1,0 +1,14 @@
+{
+  "domain": "terminus_byos",
+  "name": "Terminus BYOS",
+  "codeowners": [
+    "@lorenzo-deluca"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/lorenzo-deluca/ha-terminus-byos",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/lorenzo-deluca/ha-terminus-byos/issues",
+  "requirements": [],
+  "version": "0.3.0"
+}

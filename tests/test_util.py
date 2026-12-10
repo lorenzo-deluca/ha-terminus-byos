@@ -1,0 +1,101 @@
+"""Tests for battery, power and connectivity helpers."""
+
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from homeassistant.util import dt as dt_util
+import pytest
+
+from custom_components.terminus_byos.util import (
+    PowerDetector,
+    awake_gap,
+    battery_percent,
+    is_connected,
+    percent_from_voltage,
+)
+
+from .conftest import make_device
+
+
+@pytest.mark.parametrize(
+    ("voltage", "expected"),
+    [(None, None), (4.25, 100), (4.20, 100), (3.80, 50), (3.775, 45), (3.30, 0), (3.0, 0)],
+)
+def test_percent_from_voltage(voltage: float | None, expected: int | None) -> None:
+    """The LiPo curve maps voltages and clamps at both ends."""
+    assert percent_from_voltage(voltage) == expected
+
+
+def test_full_voltage_calibration() -> None:
+    """A device whose full cell reads 4.07 V shows 100 % at 4.07 V."""
+    assert percent_from_voltage(4.07, full_voltage=4.07) == 100
+    assert percent_from_voltage(4.07) < 100
+    assert percent_from_voltage(3.77, full_voltage=4.07) > percent_from_voltage(3.77)
+
+
+def test_battery_percent_prefers_device_gauge() -> None:
+    """A fuel gauge reading (TRMNL X) wins over the voltage estimate."""
+    assert battery_percent(make_device(battery_charge=73.4)) == 73
+    assert battery_percent(make_device(battery_charge=0.0, battery_voltage=3.80)) == 50
+
+
+def _feed(detector: PowerDetector, volts: list[float], step: int = 5) -> str:
+    start = datetime(2026, 12, 10, 8, 0, tzinfo=dt_util.UTC)
+    return "".join("U" if detector.update(start + timedelta(minutes=i * step), v) else "b" for i, v in enumerate(volts))
+
+
+def test_power_detector_battery_noise() -> None:
+    """Small ups and downs on battery never count as USB."""
+    assert set(_feed(PowerDetector(), [3.77, 3.76, 3.77, 3.76] * 6)) == {"b"}
+
+
+def test_power_detector_plug_charge_and_full() -> None:
+    """A jump means plugged in; a flat voltage (full) falls back to battery."""
+    charging = [3.77, 3.77, 3.98] + [round(3.98 + 0.004 * i, 3) for i in range(1, 20)]
+    assert _feed(PowerDetector(), charging) == "bb" + "U" * 20
+    flat = PowerDetector(powered=True)
+    assert _feed(flat, [4.07, 4.08] * 9)[-1] == "b"
+
+
+def test_power_detector_unplug_drop() -> None:
+    """A drop between two check-ins means unplugged."""
+    assert _feed(PowerDetector(), [3.77, 3.98, 3.99, 4.00, 3.85]) == "bUUUb"
+
+
+def test_power_detector_ignores_repeated_checkin() -> None:
+    """The same check-in polled twice is processed once."""
+    det = PowerDetector()
+    when = datetime(2026, 12, 10, 8, 0, tzinfo=dt_util.UTC)
+    det.update(when, 3.77)
+    assert det.update(when, 4.20) is False
+    assert det.last == (when, 3.77)
+
+
+def test_awake_gap_excludes_sleep() -> None:
+    """Hours inside the sleep window do not count as missed check-ins."""
+    tz = ZoneInfo("Europe/Rome")
+    dt_util.set_default_time_zone(tz)
+    seen = datetime(2026, 12, 9, 19, 55, tzinfo=tz)
+    device = make_device(synced_at=seen.isoformat(), refresh_rate=900)
+    morning = datetime(2026, 12, 10, 7, 40, tzinfo=tz)
+    assert awake_gap(device, morning) == timedelta(minutes=15)
+    assert is_connected(device, morning) is True
+    assert is_connected(device, datetime(2026, 12, 10, 9, 0, tzinfo=tz)) is False
+
+
+def test_awake_gap_without_sleep() -> None:
+    """Without a schedule the gap is wall-clock time."""
+    seen = dt_util.utcnow() - timedelta(minutes=50)
+    device = make_device(synced_at=seen.isoformat(), sleep_start_at=None, sleep_stop_at=None)
+    assert awake_gap(device) >= timedelta(minutes=50)
+    assert is_connected(device) is False
+    assert awake_gap(make_device(synced_at=None)) is None
+
+
+def test_sleep_enabled() -> None:
+    """Sleep is on only with both times set."""
+    assert make_device().sleep_enabled
+    assert not make_device(sleep_stop_at=None).sleep_enabled
+    assert make_device().sleep_start_at == time(20, 0)

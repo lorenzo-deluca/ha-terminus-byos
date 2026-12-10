@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "Integration 0.3.0, Home Assistant 2026.12.1, Terminus 0.x, firmware 1.8.20"
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options: [TRMNL OG, TRMNL X, Other / DIY]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and diagnostics
+      description: Debug log (`custom_components.terminus_byos: debug`) and the diagnostics file from the device page. Credentials are redacted.
+      render: text

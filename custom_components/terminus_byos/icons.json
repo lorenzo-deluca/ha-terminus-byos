@@ -1,0 +1,58 @@
+{
+  "entity": {
+    "sensor": {
+      "last_seen": {
+        "default": "mdi:access-point-check"
+      },
+      "firmware_version": {
+        "default": "mdi:chip"
+      },
+      "wake_reason": {
+        "default": "mdi:alarm"
+      },
+      "wake_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "wifi_band": {
+        "default": "mdi:wifi"
+      },
+      "current_screen": {
+        "default": "mdi:monitor-shimmer"
+      }
+    },
+    "switch": {
+      "sleep_mode": {
+        "default": "mdi:sleep-off",
+        "state": {
+          "on": "mdi:sleep"
+        }
+      },
+      "firmware_auto_update": {
+        "default": "mdi:update"
+      }
+    },
+    "time": {
+      "sleep_start": {
+        "default": "mdi:sleep"
+      },
+      "sleep_stop": {
+        "default": "mdi:sleep-off"
+      }
+    },
+    "number": {
+      "refresh_rate": {
+        "default": "mdi:timer-refresh-outline"
+      }
+    },
+    "select": {
+      "playlist": {
+        "default": "mdi:playlist-play"
+      }
+    },
+    "image": {
+      "screen": {
+        "default": "mdi:image-frame"
+      }
+    }
+  }
+}

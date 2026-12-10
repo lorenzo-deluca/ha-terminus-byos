@@ -1,0 +1,28 @@
+blueprint:
+  name: Terminus – device offline notification
+  description: >-
+    Runs your actions when a TRMNL device stops checking in. The "Online" sensor
+    already ignores the sleep schedule and waits for several refresh intervals.
+  domain: automation
+  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/main/blueprints/automation/terminus_byos/offline_notify.yaml
+  input:
+    online:
+      name: Online sensor
+      selector:
+        entity:
+          filter: { integration: terminus_byos, domain: binary_sensor, device_class: connectivity }
+    actions:
+      name: Actions
+      description: The variable `minutes` holds the minutes since the last check-in.
+      selector:
+        action: {}
+mode: single
+triggers:
+  - trigger: state
+    entity_id: !input online
+    from: "on"
+    to: "off"
+variables:
+  online: !input online
+  minutes: "{{ state_attr(online, 'minutes_since_seen') }}"
+actions: !input actions

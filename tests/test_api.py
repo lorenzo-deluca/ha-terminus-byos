@@ -1,0 +1,138 @@
+"""Tests for the Terminus API client."""
+
+from __future__ import annotations
+
+from aiohttp import ClientError
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+import pytest
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.terminus_byos.api import (
+    TerminusAuthenticationError,
+    TerminusClient,
+    TerminusConnectionError,
+    TerminusError,
+    TerminusPlaylist,
+    normalize_url,
+)
+
+from .conftest import DEVICE_PAYLOAD, URL
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("terminus.local:2300", "http://terminus.local:2300"),
+        (" https://t.example/path?x=1 ", "https://t.example"),
+        ("http://192.168.1.2:2300/", "http://192.168.1.2:2300"),
+    ],
+)
+def test_normalize_url(raw: str, expected: str) -> None:
+    """URLs are reduced to scheme://host[:port]."""
+    assert normalize_url(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["ftp://x", "http://"])
+def test_normalize_url_invalid(raw: str) -> None:
+    """Unusable URLs raise ValueError."""
+    with pytest.raises(ValueError):
+        normalize_url(raw)
+
+
+def test_playlist_parsing() -> None:
+    """Playlist items map item id -> screen id; the current screen follows."""
+    pl = TerminusPlaylist.from_dict(
+        {
+            "id": 5,
+            "label": "Weekdays",
+            "current_item_id": 2,
+            "items": [{"id": 1, "screen_id": 10}, {"id": 2, "screen_id": "11"}, "junk"],
+        }
+    )
+    assert pl.items == {1: 10, 2: 11}
+    assert pl.current_screen_id == 11
+    assert pl.title == "Weekdays"
+
+
+def _client(hass: HomeAssistant) -> TerminusClient:
+    return TerminusClient(URL, "me@example.com", "secret", async_get_clientsession(hass))
+
+
+async def test_login_and_get_devices(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Login stores the token and devices are parsed."""
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    aioclient_mock.get(f"{URL}/api/devices", json={"data": [DEVICE_PAYLOAD]})
+    devices = await _client(hass).async_get_devices()
+    assert devices[0].battery_voltage == 3.77
+    assert aioclient_mock.mock_calls[-1][3]["Authorization"] == "Bearer abc"
+
+
+async def test_bad_credentials(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A refused login raises TerminusAuthenticationError."""
+    aioclient_mock.post(f"{URL}/login", status=401)
+    with pytest.raises(TerminusAuthenticationError):
+        await _client(hass).async_login()
+
+
+async def test_expired_token_relogin(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """An expired JWT (HTTP 400) triggers one fresh login."""
+    client = _client(hass)
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    await client.async_login()
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}/api/devices", status=400, text='{"error":"expired JWT access token"}')
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "def"})
+    with pytest.raises(TerminusAuthenticationError):
+        await client.async_get_devices()  # still rejected after the fresh login
+    assert [c[1].path for c in aioclient_mock.mock_calls] == ["/api/devices", "/login", "/api/devices"]
+
+
+async def test_redirect_counts_as_rejected_token(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Terminus redirects to its login page without a valid session."""
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    aioclient_mock.get(f"{URL}/api/devices", status=302)
+    with pytest.raises(TerminusAuthenticationError):
+        await _client(hass).async_get_devices()
+
+
+async def test_http_error_and_bad_payload(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Server errors and unexpected bodies raise TerminusError."""
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    aioclient_mock.get(f"{URL}/api/devices", status=500, text="boom")
+    aioclient_mock.get(f"{URL}/api/models", json={"unexpected": True})
+    client = _client(hass)
+    with pytest.raises(TerminusError, match="500"):
+        await client.async_get_devices()
+    with pytest.raises(TerminusError):
+        await client.async_get_models()
+
+
+async def test_connection_error(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Network failures raise TerminusConnectionError."""
+    aioclient_mock.post(f"{URL}/login", exc=ClientError())
+    with pytest.raises(TerminusConnectionError):
+        await _client(hass).async_login()
+
+
+async def test_save_playlist(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Creating a playlist posts the screen ids; updating patches them."""
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    saved = {"data": {"id": 7, "label": "Weekend", "items": [{"id": 1, "screen_id": 12}]}}
+    aioclient_mock.post(f"{URL}/api/playlists", json=saved)
+    aioclient_mock.patch(f"{URL}/api/playlists/7", json=saved)
+    client = _client(hass)
+    created = await client.async_save_playlist(None, name="weekend", label="Weekend", screen_ids=[12])
+    assert created.id == 7
+    assert aioclient_mock.mock_calls[-1][2] == {
+        "playlist": {"name": "weekend", "label": "Weekend", "items": [{"screen_id": "12"}]}
+    }
+    await client.async_save_playlist(7, name="weekend", label="Weekend", screen_ids=[12])
+    assert aioclient_mock.mock_calls[-1][0] == "PATCH"
+
+
+def test_absolute_url(hass: HomeAssistant) -> None:
+    """Relative screen URIs become absolute."""
+    client = TerminusClient(URL, "u", "p", None)  # type: ignore[arg-type]
+    assert client.absolute_url("/uploads/a.png") == f"{URL}/uploads/a.png"
+    assert client.absolute_url("https://cdn/x.png") == "https://cdn/x.png"

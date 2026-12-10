@@ -1,0 +1,13 @@
+set_playlist:
+  fields:
+    playlist:
+      required: true
+      example: Weekdays
+      selector:
+        text:
+    screens:
+      required: true
+      example: '["Home", "Agenda", "Weather"]'
+      selector:
+        text:
+          multiple: true

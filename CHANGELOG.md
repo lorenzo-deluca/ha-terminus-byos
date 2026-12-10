@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.3.0 — first public release
+
+Based on [homeassistant-terminus-battery](https://github.com/TobiasGrothmann/homeassistant-terminus-battery) 0.1.2.
+
+### Added
+- Battery percentage from a LiPo curve (TRMNL OG), with per-entry calibration of the full-charge voltage.
+- Options: full-charge voltage, low battery threshold.
+- Binary sensors: battery low, charging (USB inferred from voltage on TRMNL OG), online (sleep-aware).
+- Entities: refresh rate (number), playlist (select), current screen (sensor), screen preview (image), firmware (update), firmware auto update (switch).
+- Service `terminus_byos.set_playlist` to create or rewrite playlists by screen label or name.
+- Blueprints: low battery and offline notifications, refresh rate by presence and power, playlist by condition.
+- Brand icon, English and Italian translations, unit tests and CI (ruff, pytest, hassfest, HACS).

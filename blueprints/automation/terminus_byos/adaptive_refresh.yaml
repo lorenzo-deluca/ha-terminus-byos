@@ -1,0 +1,96 @@
+blueprint:
+  name: Terminus – refresh rate by presence and power
+  description: >-
+    Sets a TRMNL device's refresh rate from where people are. Fast while the
+    device charges, quicker while someone is in the room, slower when only the
+    house is occupied, slowest when nobody is home. The device reads the new
+    rate at its next check-in.
+  domain: automation
+  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/main/blueprints/automation/terminus_byos/adaptive_refresh.yaml
+  input:
+    refresh_rate:
+      name: Refresh rate entity
+      selector:
+        entity:
+          filter: { integration: terminus_byos, domain: number }
+    charging:
+      name: Charging sensor (optional)
+      default: []
+      selector:
+        entity:
+          filter: { integration: terminus_byos, domain: binary_sensor, device_class: battery_charging }
+    room:
+      name: Room occupancy sensor
+      selector:
+        entity:
+          filter: { domain: binary_sensor }
+    home_zone:
+      name: Home zone
+      default: zone.home
+      selector:
+        entity:
+          filter: { domain: zone }
+    rate_charging:
+      name: While charging (s)
+      default: 120
+      selector: { number: { min: 60, max: 3600, unit_of_measurement: s, mode: box } }
+    rate_room:
+      name: Someone in the room (s)
+      default: 300
+      selector: { number: { min: 60, max: 7200, unit_of_measurement: s, mode: box } }
+    rate_home:
+      name: Someone at home (s)
+      default: 900
+      selector: { number: { min: 60, max: 7200, unit_of_measurement: s, mode: box } }
+    rate_away:
+      name: Nobody at home (s)
+      default: 3600
+      selector: { number: { min: 60, max: 86400, unit_of_measurement: s, mode: box } }
+    room_off_delay:
+      name: Room empty for
+      default: { minutes: 10 }
+      selector: { duration: {} }
+mode: restart
+trigger_variables:
+  charging_t: !input charging
+triggers:
+  - trigger: state
+    entity_id: !input room
+    to: "on"
+  - trigger: state
+    entity_id: !input room
+    to: "off"
+    for: !input room_off_delay
+  - trigger: state
+    entity_id: !input home_zone
+  - trigger: template
+    value_template: "{{ charging_t | length > 0 and is_state(charging_t, 'on') }}"
+  - trigger: template
+    value_template: "{{ charging_t | length > 0 and is_state(charging_t, 'off') }}"
+  - trigger: homeassistant
+    event: start
+variables:
+  number_entity: !input refresh_rate
+  charging: !input charging
+  room: !input room
+  zone_entity: !input home_zone
+  r_chg: !input rate_charging
+  r_room: !input rate_room
+  r_home: !input rate_home
+  r_away: !input rate_away
+  wanted: >-
+    {{ r_chg if (charging and is_state(charging, 'on'))
+       else r_room if is_state(room, 'on')
+       else r_home if states(zone_entity) | int(0) > 0
+       else r_away }}
+conditions:
+  - condition: template
+    value_template: >-
+      {{ states(number_entity) not in ['unknown', 'unavailable']
+         and states(number_entity) | int(0) != wanted | int }}
+actions:
+  - action: number.set_value
+    target:
+      entity_id: !input refresh_rate
+    data:
+      value: "{{ wanted }}"
