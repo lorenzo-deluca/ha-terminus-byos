@@ -1,25 +1,69 @@
 name: Release
 
+# A push to master whose manifest version has no release yet creates the
+# vX.Y.Z release with generated notes and the terminus_byos.zip HACS installs.
+# A release published by hand gets its zip the same way.
 on:
+  push:
+    branches: [master]
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  zip:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Set the manifest version from the tag
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          jq --arg v "$version" '.version = $v' custom_components/terminus_byos/manifest.json > manifest.tmp
-          mv manifest.tmp custom_components/terminus_byos/manifest.json
-      - name: Build terminus_byos.zip
-        run: cd custom_components/terminus_byos && zip -r "$GITHUB_WORKSPACE/terminus_byos.zip" . -x "__pycache__/*"
-      - name: Attach to the release
+
+      - name: Pick the tag
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" terminus_byos.zip --clobber
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$(jq -r .version custom_components/terminus_byos/manifest.json)"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release $tag already exists: nothing to do."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Set the manifest version from the tag
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          jq --arg v "${TAG#v}" '.version = $v' custom_components/terminus_byos/manifest.json > manifest.tmp
+          mv manifest.tmp custom_components/terminus_byos/manifest.json
+
+      - name: Build terminus_byos.zip
+        if: steps.tag.outputs.skip != 'true'
+        run: cd custom_components/terminus_byos && zip -r "$GITHUB_WORKSPACE/terminus_byos.zip" . -x "__pycache__/*"
+
+      # Created here rather than left to the release trigger: a release made
+      # with GITHUB_TOKEN does not start other workflows.
+      - name: Create the release
+        if: steps.tag.outputs.skip != 'true' && github.event_name != 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+
+      - name: Attach the zip
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: gh release upload "$TAG" terminus_byos.zip --clobber
