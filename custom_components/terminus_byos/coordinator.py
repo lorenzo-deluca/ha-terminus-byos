@@ -144,14 +144,20 @@ class TerminusCoordinator(DataUpdateCoordinator[TerminusData]):
                     device.sleep_stop_at,
                 )
 
-        if self.data is not None:
-            device_registry = dr.async_get(self.hass)
-            for device_id in set(self.data.devices) - set(new_data):
-                if entry := device_registry.async_get_device_by_identifier(
-                    (DOMAIN, self.device_identifier(device_id)),
-                    self.config_entry.entry_id,
-                ):
-                    device_registry.async_remove_device(entry.id)
+        device_registry = dr.async_get(self.hass)
+        entry_id = self.config_entry.entry_id
+        for device_id in set(self.data.devices if self.data else ()) - set(new_data):
+            if entry := device_registry.async_get_device_by_identifier(
+                (DOMAIN, self.device_identifier(device_id)), entry_id
+            ):
+                device_registry.async_remove_device(entry.id)
+        # Entities set the firmware version once; follow OTA updates.
+        for device in devices:
+            entry = device_registry.async_get_device_by_identifier(
+                (DOMAIN, self.device_identifier(device.id)), entry_id
+            )
+            if entry and device.firmware_version and entry.sw_version != device.firmware_version:
+                device_registry.async_update_device(entry.id, sw_version=device.firmware_version)
 
         return TerminusData(
             devices=new_data,

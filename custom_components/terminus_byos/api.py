@@ -7,12 +7,11 @@ when the token is rejected (401, or 400 with an "expired JWT" body).
 
 Only the endpoints this integration needs are implemented:
 
-* ``GET  /api/devices``
+* ``GET  /api/devices``, ``PATCH /api/devices/:id``
 * ``GET  /api/models``
-* ``GET  /api/playlists``
-* ``GET  /api/screens``
+* ``GET  /api/playlists``, ``POST /api/playlists``, ``PATCH /api/playlists/:id``
+* ``GET  /api/screens``, ``POST /api/screens``, ``PATCH``/``DELETE /api/screens/:id``
 * ``GET  /api/firmware``
-* ``PATCH /api/devices/:id``
 """
 
 from __future__ import annotations
@@ -125,6 +124,13 @@ class TerminusDevice:
     wake_duration: int | None
     width: int | None
     height: int | None
+    # Settings newer Terminus versions report; None on servers that do not.
+    command: str | None
+    touch_bar: str | None
+    display_profile: str | None
+    display_compatibility: bool | None
+    image_timeout: int | None
+    panel_revision: str | None
     sleep_start_at: time | None
     sleep_stop_at: time | None
     synced_at: datetime | None
@@ -150,6 +156,12 @@ class TerminusDevice:
             wake_duration=_as_int(data.get("wake_duration")),
             width=_as_int(data.get("width")),
             height=_as_int(data.get("height")),
+            command=_as_str(data.get("command")),
+            touch_bar=_as_str(data.get("touch_bar")),
+            display_profile=_as_str(data.get("display_profile")),
+            display_compatibility=_as_bool(data.get("display_compatibility")),
+            image_timeout=_as_int(data.get("image_timeout")),
+            panel_revision=_as_str(data.get("panel_revision")),
             sleep_start_at=_parse_time(data.get("sleep_start_at")),
             sleep_stop_at=_parse_time(data.get("sleep_stop_at")),
             synced_at=_parse_datetime(data.get("synced_at")),
@@ -196,8 +208,10 @@ class TerminusPlaylist:
     name: str | None
     label: str | None
     current_item_id: int | None
-    # playlist item id -> screen id
+    # playlist item id -> screen id, in playlist order
     items: dict[int, int]
+    # "automatic" (every check-in moves to the next screen) or "manual" (stays put)
+    mode: str | None = None
 
     @property
     def title(self) -> str:
@@ -215,9 +229,9 @@ class TerminusPlaylist:
     def from_dict(cls, data: dict[str, Any]) -> Self:
         """Build a playlist from an API payload."""
         items: dict[int, int] = {}
-        for item in data.get("items") or []:
-            if not isinstance(item, dict):
-                continue
+        raw = [item for item in data.get("items") or [] if isinstance(item, dict)]
+        # Terminus does not promise an order; `position` does.
+        for item in sorted(raw, key=lambda item: _as_int(item.get("position")) or 0):
             item_id = _as_int(item.get("id"))
             screen_id = _as_int(item.get("screen_id"))
             if item_id is not None and screen_id is not None:
@@ -228,6 +242,7 @@ class TerminusPlaylist:
             label=_as_str(data.get("label")),
             current_item_id=_as_int(data.get("current_item_id")),
             items=items,
+            mode=_as_str(data.get("mode")),
         )
 
 
@@ -371,16 +386,19 @@ class TerminusClient:
         *,
         name: str,
         label: str,
-        screen_ids: list[int],
+        screen_ids: list[int] | None = None,
+        **fields: Any,
     ) -> TerminusPlaylist:
-        """Create a playlist (playlist_id None) or replace an existing one's items."""
-        body = {
-            "playlist": {
-                "name": name,
-                "label": label,
-                "items": [{"screen_id": str(sid)} for sid in screen_ids],
-            }
-        }
+        """Create a playlist (playlist_id None) or patch an existing one.
+
+        ``screen_ids`` replaces the items; left out, the items stay. ``fields`` are other
+        playlist attributes (``mode``, ``current_item_id``). Terminus wants name and label
+        on every write.
+        """
+        playlist: dict[str, Any] = {"name": name, "label": label, **fields}
+        if screen_ids is not None:
+            playlist["items"] = [{"screen_id": str(sid)} for sid in screen_ids]
+        body = {"playlist": playlist}
         if playlist_id is None:
             data = await self._request(METH_POST, "/api/playlists", json=body)
         else:
@@ -389,20 +407,31 @@ class TerminusClient:
             raise TerminusError("Unexpected response from Terminus playlist save")
         return TerminusPlaylist.from_dict(data["data"])
 
+    async def async_create_screen(self, **fields: Any) -> TerminusScreen:
+        """Create a screen from HTML ``content`` or an image ``uri``.
+
+        Needs ``model_id``, ``name`` and ``label``; ``playlist_id`` appends it to a playlist.
+        """
+        return await self._async_write_screen(METH_POST, "/api/screens", fields)
+
     async def async_update_screen(self, screen_id: int, **fields: Any) -> TerminusScreen:
-        """Patch a screen (label, HTML ``content`` or image ``uri``); Terminus re-renders it.
+        """Patch a screen with new HTML ``content`` or image ``uri``; Terminus re-renders it."""
+        return await self._async_write_screen(METH_PATCH, f"/api/screens/{screen_id}", fields)
+
+    async def _async_write_screen(self, method: str, path: str, fields: dict[str, Any]) -> TerminusScreen:
+        """Send a screen write.
 
         Terminus renders the new content before it answers, which on a small server takes
         longer than an ordinary request, so this call waits up to ``SCREEN_WRITE_TIMEOUT``.
         """
         data = await self._request(
-            METH_PATCH,
-            f"/api/screens/{screen_id}",
+            method,
+            path,
             json={"screen": fields},
             time_limit=max(self._request_timeout, SCREEN_WRITE_TIMEOUT),
         )
         if not isinstance(data, dict) or not isinstance(data.get("data"), dict):
-            raise TerminusError("Unexpected response from Terminus screen update")
+            raise TerminusError("Unexpected response from Terminus screen write")
         return TerminusScreen.from_dict(data["data"])
 
     async def async_delete_screen(self, screen_id: int) -> None:

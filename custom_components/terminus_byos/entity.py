@@ -32,6 +32,7 @@ class TerminusEntity(CoordinatorEntity[TerminusCoordinator]):
             manufacturer=MANUFACTURER,
             model=model.label if model else None,
             sw_version=device.firmware_version,
+            hw_version=device.panel_revision,
             configuration_url=f"{coordinator.client.url}/devices/{device.id}",
         )
 

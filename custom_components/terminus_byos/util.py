@@ -63,9 +63,9 @@ def offline_after(device: TerminusDevice) -> timedelta:
 
 
 def _sleep_overlap(start: datetime, end: datetime, sleep_from: time, sleep_to: time) -> timedelta:
-    """Total time inside the daily sleep window between start and end (local)."""
+    """Total time inside the daily sleep window between start and end (in their time zone)."""
     total = timedelta()
-    tz = dt_util.get_default_time_zone()
+    tz = start.tzinfo
     day = start.date() - timedelta(days=1)
     # Bounded loop: at most ~40 days are inspected.
     for _ in range(40):
@@ -86,8 +86,10 @@ def awake_gap(device: TerminusDevice, now: datetime | None = None) -> timedelta 
     """Time since the last check-in, not counting the sleep schedule."""
     if device.synced_at is None:
         return None
-    now = dt_util.as_local(now or dt_util.utcnow())
-    synced = dt_util.as_local(device.synced_at)
+    # Terminus applies the sleep times in its own time zone, which is the offset it
+    # puts on its timestamps. That is not always Home Assistant's (a container in UTC).
+    synced = device.synced_at if device.synced_at.tzinfo else dt_util.as_local(device.synced_at)
+    now = (now or dt_util.utcnow()).astimezone(synced.tzinfo)
     gap = now - synced
     if gap <= timedelta() or not device.sleep_enabled:
         return max(gap, timedelta())

@@ -6,10 +6,11 @@ blueprint:
     house is occupied, slowest when nobody is home. The device reads the new
     rate at its next check-in.
   domain: automation
-  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/main/blueprints/automation/terminus_byos/adaptive_refresh.yaml
+  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/master/blueprints/automation/terminus_byos/adaptive_refresh.yaml
   input:
     refresh_rate:
       name: Refresh rate entity
+      description: The device's "Refresh rate" entity.
       selector:
         entity:
           filter: { integration: terminus_byos, domain: number }

@@ -4,7 +4,7 @@ blueprint:
     Runs your actions when a TRMNL device stops checking in. The "Online" sensor
     already ignores the sleep schedule and waits for several refresh intervals.
   domain: automation
-  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/main/blueprints/automation/terminus_byos/offline_notify.yaml
+  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/master/blueprints/automation/terminus_byos/offline_notify.yaml
   input:
     online:
       name: Online sensor

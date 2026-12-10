@@ -25,5 +25,5 @@ body:
     id: logs
     attributes:
       label: Logs and diagnostics
-      description: Debug log (`custom_components.terminus_byos: debug`) and the diagnostics file from the device page. Credentials are redacted.
+      description: "Debug log (`custom_components.terminus_byos: debug`) and the diagnostics file from the device page. Credentials are redacted."
       render: text

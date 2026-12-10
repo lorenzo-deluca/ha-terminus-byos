@@ -2,7 +2,7 @@ blueprint:
   name: Terminus – low battery notification
   description: Runs your actions when a TRMNL device's "Battery low" sensor turns on.
   domain: automation
-  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/main/blueprints/automation/terminus_byos/low_battery_notify.yaml
+  source_url: https://github.com/lorenzo-deluca/ha-terminus-byos/blob/master/blueprints/automation/terminus_byos/low_battery_notify.yaml
   input:
     battery_low:
       name: Battery low sensor

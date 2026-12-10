@@ -11,6 +11,63 @@ set_playlist:
       selector:
         text:
           multiple: true
+    mode:
+      selector:
+        select:
+          options:
+            - automatic
+            - manual
+    config_entry_id: &config_entry_id
+      selector:
+        config_entry:
+          integration: terminus_byos
+show_screen:
+  fields:
+    playlist:
+      required: true
+      example: Weekdays
+      selector:
+        text:
+    screen:
+      required: true
+      example: Weather
+      selector:
+        text:
+    config_entry_id: *config_entry_id
+create_screen:
+  fields:
+    name:
+      required: true
+      example: ha-dashboard
+      selector:
+        text:
+    label:
+      example: Home Assistant
+      selector:
+        text:
+    content: &content
+      example: "<main><h1>Good night</h1></main>"
+      selector:
+        text:
+          multiline: true
+    uri: &uri
+      example: https://example.com/sleep.png
+      selector:
+        text:
+          type: url
+    dither: &boolean
+      selector:
+        boolean:
+    preprocessed: *boolean
+    model:
+      example: TRMNL OG (2-bit)
+      selector:
+        text:
+    playlist:
+      example: Weekdays
+      selector:
+        text:
+    config_entry_id: *config_entry_id
 update_screen:
   fields:
     screen:
@@ -18,19 +75,14 @@ update_screen:
       example: Sleep 1
       selector:
         text:
-    content:
-      example: "<main><h1>Good night</h1></main>"
-      selector:
-        text:
-          multiline: true
-    uri:
-      example: https://example.com/sleep.png
-      selector:
-        text:
-          type: url
+    content: *content
+    uri: *uri
     label:
       selector:
         text:
+    dither: *boolean
+    preprocessed: *boolean
+    config_entry_id: *config_entry_id
 delete_screen:
   fields:
     screen:
@@ -38,3 +90,4 @@ delete_screen:
       example: Old home
       selector:
         text:
+    config_entry_id: *config_entry_id
