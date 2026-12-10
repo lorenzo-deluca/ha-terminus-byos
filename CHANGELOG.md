@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+### Fixed
+- `update_screen` no longer fails after 15 seconds while Terminus renders the new HTML: screen writes wait up to 120 seconds.
+- A timeout now says which request timed out and after how long, instead of an empty "Error communicating with Terminus" message.
+
 ## 0.4.0
 
 ### Added

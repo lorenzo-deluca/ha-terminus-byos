@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from aiohttp import ClientError
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import pytest
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.terminus_byos.api import (
     TerminusAuthenticationError,
@@ -113,6 +115,31 @@ async def test_connection_error(hass: HomeAssistant, aioclient_mock: AiohttpClie
     aioclient_mock.post(f"{URL}/login", exc=ClientError())
     with pytest.raises(TerminusConnectionError):
         await _client(hass).async_login()
+
+
+async def test_timeout_error_says_what_timed_out(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A timeout names the request and the limit instead of an empty message."""
+    aioclient_mock.post(f"{URL}/login", exc=TimeoutError())
+    with pytest.raises(TerminusConnectionError, match=r"did not answer POST /login within 15 seconds"):
+        await _client(hass).async_login()
+
+
+async def test_screen_write_waits_for_rendering(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """A screen update outlives the ordinary request timeout while Terminus renders it."""
+
+    async def slow(method: str, url: str, data: object) -> AiohttpClientMockResponse:
+        await asyncio.sleep(0.2)
+        return AiohttpClientMockResponse(
+            method, url, json={"data": {"id": 10, "label": "Sleep", "name": "sleep", "model_id": 1, "uri": "/s.png"}}
+        )
+
+    aioclient_mock.post(f"{URL}/login", json={"access_token": "abc"})
+    aioclient_mock.patch(f"{URL}/api/screens/10", side_effect=slow)
+    aioclient_mock.get(f"{URL}/api/screens", side_effect=slow)
+    client = TerminusClient(URL, "me@example.com", "secret", async_get_clientsession(hass), request_timeout=0.05)
+    assert (await client.async_update_screen(10, content="<p>x</p>")).id == 10
+    with pytest.raises(TerminusConnectionError, match=r"within 0\.05 seconds"):
+        await client.async_get_screens()
 
 
 async def test_save_playlist(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:

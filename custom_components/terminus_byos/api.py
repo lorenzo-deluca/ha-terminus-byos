@@ -292,6 +292,10 @@ def normalize_url(url: str) -> str:
     return str(parsed.with_path("").with_query(None).with_fragment(None)).rstrip("/")
 
 
+# Seconds to wait for a screen write: Terminus renders the HTML before it replies.
+SCREEN_WRITE_TIMEOUT = 120
+
+
 class TerminusClient:
     """Client for the Terminus server API."""
 
@@ -386,8 +390,17 @@ class TerminusClient:
         return TerminusPlaylist.from_dict(data["data"])
 
     async def async_update_screen(self, screen_id: int, **fields: Any) -> TerminusScreen:
-        """Patch a screen (label, HTML ``content`` or image ``uri``); Terminus re-renders it."""
-        data = await self._request(METH_PATCH, f"/api/screens/{screen_id}", json={"screen": fields})
+        """Patch a screen (label, HTML ``content`` or image ``uri``); Terminus re-renders it.
+
+        Terminus renders the new content before it answers, which on a small server takes
+        longer than an ordinary request, so this call waits up to ``SCREEN_WRITE_TIMEOUT``.
+        """
+        data = await self._request(
+            METH_PATCH,
+            f"/api/screens/{screen_id}",
+            json={"screen": fields},
+            time_limit=max(self._request_timeout, SCREEN_WRITE_TIMEOUT),
+        )
         if not isinstance(data, dict) or not isinstance(data.get("data"), dict):
             raise TerminusError("Unexpected response from Terminus screen update")
         return TerminusScreen.from_dict(data["data"])
@@ -417,16 +430,23 @@ class TerminusClient:
             sleep_stop_at=format_time(stop),
         )
 
-    async def _request(self, method: str, path: str, *, json: dict[str, Any] | None = None) -> Any:
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: dict[str, Any] | None = None,
+        time_limit: float | None = None,
+    ) -> Any:
         """Perform an authenticated request, re-logging in once on a bad token."""
         if self._token is None:
             await self.async_login()
-        response = await self._raw_request(method, path, json=json)
+        response = await self._raw_request(method, path, json=json, time_limit=time_limit)
         if await _token_rejected(response):
             LOGGER.debug("Terminus rejected the access token, logging in again")
             self._token = None
             await self.async_login()
-            response = await self._raw_request(method, path, json=json)
+            response = await self._raw_request(method, path, json=json, time_limit=time_limit)
             if await _token_rejected(response):
                 raise TerminusAuthenticationError("Terminus rejected the access token after a fresh login")
         if response.status >= 400:
@@ -443,6 +463,7 @@ class TerminusClient:
         *,
         json: dict[str, Any] | None = None,
         authenticated: bool = True,
+        time_limit: float | None = None,
     ) -> ClientResponse:
         headers = {
             "Accept": "application/json",
@@ -451,8 +472,9 @@ class TerminusClient:
         }
         if authenticated:
             headers["Authorization"] = f"Bearer {self._token}"
+        seconds = self._request_timeout if time_limit is None else time_limit
         try:
-            async with asyncio.timeout(self._request_timeout):
+            async with asyncio.timeout(seconds):
                 response = await self._session.request(
                     method,
                     f"{self.url}{path}",
@@ -463,7 +485,12 @@ class TerminusClient:
                 # Read the body inside the timeout so callers never block on it.
                 await response.read()
                 return response
-        except (TimeoutError, ClientError, socket.gaierror) as err:
+        except TimeoutError as err:
+            # TimeoutError has no message of its own: say what timed out.
+            raise TerminusConnectionError(
+                f"Terminus at {self.url} did not answer {method} {path} within {seconds:g} seconds"
+            ) from err
+        except (ClientError, socket.gaierror) as err:
             raise TerminusConnectionError(f"Error communicating with Terminus at {self.url}: {err}") from err
 
     async def _read_json(self, response: ClientResponse) -> Any:
