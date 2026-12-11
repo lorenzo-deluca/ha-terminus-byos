@@ -18,6 +18,8 @@
   <a href="https://github.com/lorenzo-deluca/ha-terminus-byos/actions/workflows/tests.yaml"><img alt="Tests" src="https://github.com/lorenzo-deluca/ha-terminus-byos/actions/workflows/tests.yaml/badge.svg"></a>
   <a href="https://github.com/lorenzo-deluca/ha-terminus-byos/actions/workflows/validate.yaml"><img alt="Validate" src="https://github.com/lorenzo-deluca/ha-terminus-byos/actions/workflows/validate.yaml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/github/license/lorenzo-deluca/ha-terminus-byos"></a>
+  <a href="https://github.com/sponsors/lorenzo-deluca"><img alt="Sponsor" src="https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86"></a>
+  <a href="https://www.buymeacoffee.com/lorenzodeluca"><img alt="Buy me a coffee" src="https://img.shields.io/badge/support-buymeacoffee-222222.svg"></a>
 </p>
 
 <p align="center">
@@ -43,6 +45,7 @@
 - [Blueprints](#blueprints)
 - [Tips](#tips)
 - [Contributing](#contributing)
+- [Support](#support)
 
 ## Features
 
@@ -301,6 +304,13 @@ The defaults are 2, 5, 15 and 60 minutes.
 Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 Every change goes through a pull request with green checks (lint, tests,
 hassfest, HACS).
+
+## Support
+
+If this integration is useful to you, you can support its development:
+
+<a href="https://www.buymeacoffee.com/lorenzodeluca"><img src="https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png" alt="Buy Me A Coffee" width="150"></a>
+or [sponsor me on GitHub](https://github.com/sponsors/lorenzo-deluca).
 
 ## Credits and license
 
