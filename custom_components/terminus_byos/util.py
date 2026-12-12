@@ -56,9 +56,13 @@ def battery_source(device: TerminusDevice) -> str | None:
     return None
 
 
-def offline_after(device: TerminusDevice) -> timedelta:
-    """Awake time without check-ins after which the device counts as offline."""
-    rate = device.refresh_rate or 900
+def offline_after(device: TerminusDevice, sleep_rate: int | None = None) -> timedelta:
+    """Awake time without check-ins after which the device counts as offline.
+
+    sleep_rate is the refresh rate the device went to sleep with (see
+    SleepRate); without it the device's current rate is used.
+    """
+    rate = sleep_rate or device.refresh_rate or 900
     return max(timedelta(seconds=rate * OFFLINE_INTERVALS), MIN_OFFLINE_AFTER)
 
 
@@ -97,12 +101,43 @@ def awake_gap(device: TerminusDevice, now: datetime | None = None) -> timedelta 
     return gap - _sleep_overlap(synced, now, device.sleep_start_at, device.sleep_stop_at)
 
 
-def is_connected(device: TerminusDevice, now: datetime | None = None) -> bool | None:
+def is_connected(device: TerminusDevice, now: datetime | None = None, sleep_rate: int | None = None) -> bool | None:
     """True while the device keeps checking in as its refresh rate expects."""
     gap = awake_gap(device, now)
     if gap is None:
         return None
-    return gap <= offline_after(device)
+    return gap <= offline_after(device, sleep_rate)
+
+
+class SleepRate:
+    """Refresh rate the device went to sleep with at its last check-in.
+
+    Terminus hands the device its refresh rate only when it checks in, so a
+    rate changed in between applies from the next check-in on. Judging the
+    gap by a new, shorter rate would call a sleeping device offline.
+    """
+
+    def __init__(self) -> None:
+        """Start with nothing seen."""
+        self.rate: int | None = None
+        self._synced_at: datetime | None = None
+        self._seen: int | None = None
+
+    def update(self, device: TerminusDevice) -> int | None:
+        """Feed one poll of the device; return the rate it is sleeping with."""
+        rate = device.refresh_rate
+        if rate is None:
+            return self.rate
+        if self.rate is None:
+            # First poll (or after a restart): the current rate is the best guess.
+            self.rate = rate
+        elif device.synced_at != self._synced_at:
+            # A check-in since the last poll: the device got either the rate seen
+            # then or the one seen now. The longer one never raises a false alarm.
+            self.rate = max(rate, self._seen or rate)
+        self._synced_at = device.synced_at
+        self._seen = rate
+        return self.rate
 
 
 class PowerDetector:

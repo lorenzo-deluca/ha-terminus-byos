@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+### Fixed
+- The Online sensor no longer reports a sleeping device as offline after its refresh rate is lowered. Terminus hands the new rate to the device only at its next check-in, so the device keeps sleeping with the old one until then; the offline threshold now follows the rate the device went to sleep with.
+
 ## 0.5.0
 
 ### Added

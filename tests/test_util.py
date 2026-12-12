@@ -10,9 +10,11 @@ import pytest
 
 from custom_components.terminus_byos.util import (
     PowerDetector,
+    SleepRate,
     awake_gap,
     battery_percent,
     is_connected,
+    offline_after,
     percent_from_voltage,
 )
 
@@ -109,3 +111,31 @@ def test_sleep_window_follows_the_server_time_zone() -> None:
     morning = datetime(2026, 12, 10, 7, 40, tzinfo=dt_util.UTC)
     assert awake_gap(device, morning) == timedelta(minutes=15)
     assert is_connected(device, morning) is True
+
+
+def test_offline_after_uses_the_rate_the_device_sleeps_with() -> None:
+    """A rate lowered while the device sleeps does not make it look offline."""
+    seen = dt_util.utcnow() - timedelta(minutes=50)
+    device = make_device(synced_at=seen.isoformat(), refresh_rate=900, sleep_start_at=None, sleep_stop_at=None)
+    assert offline_after(device) == timedelta(minutes=45)
+    assert is_connected(device) is False
+    assert offline_after(device, 3600) == timedelta(hours=3)
+    assert is_connected(device, sleep_rate=3600) is True
+
+
+def test_sleep_rate_follows_check_ins() -> None:
+    """The rate changes only when the device checks in, and the longer one wins."""
+    first = "2026-12-11T10:40:00+00:00"
+    second = "2026-12-11T11:40:00+00:00"
+    tracker = SleepRate()
+    assert tracker.update(make_device(synced_at=first, refresh_rate=None)) is None
+    assert tracker.update(make_device(synced_at=first, refresh_rate=3600)) == 3600
+    # Lowered while asleep: the device still sleeps the hour it was given.
+    assert tracker.update(make_device(synced_at=first, refresh_rate=900)) == 3600
+    assert tracker.update(make_device(synced_at=first, refresh_rate=None)) == 3600
+    # Checked in after the change: it now sleeps 15 minutes.
+    assert tracker.update(make_device(synced_at=second, refresh_rate=900)) == 900
+    # Lowered between a check-in and the next poll: which one it got is unknown.
+    third = "2026-12-11T11:55:00+00:00"
+    tracker.update(make_device(synced_at=second, refresh_rate=1800))
+    assert tracker.update(make_device(synced_at=third, refresh_rate=300)) == 1800
