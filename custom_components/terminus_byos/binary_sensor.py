@@ -149,7 +149,7 @@ class TerminusConnectivitySensor(TerminusEntity, BinarySensorEntity):
     @override
     def is_on(self) -> bool | None:
         """Return True when the device is checking in."""
-        return is_connected(self._device)
+        return is_connected(self._device, sleep_rate=self._sleep_rate)
 
     @property
     @override
@@ -158,5 +158,10 @@ class TerminusConnectivitySensor(TerminusEntity, BinarySensorEntity):
         gap = awake_gap(self._device)
         return {
             "minutes_since_seen": None if gap is None else int(gap.total_seconds() // 60),
-            "offline_after_minutes": int(offline_after(self._device).total_seconds() // 60),
+            "offline_after_minutes": int(offline_after(self._device, self._sleep_rate).total_seconds() // 60),
         }
+
+    @property
+    def _sleep_rate(self) -> int | None:
+        """Refresh rate the device went to sleep with at its last check-in."""
+        return self.coordinator.data.sleep_rates.get(self._device_id)

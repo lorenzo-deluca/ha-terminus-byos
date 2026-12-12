@@ -37,6 +37,7 @@ from .const import (
     LOGGER,
     SLOW_REFRESH,
 )
+from .util import SleepRate
 
 type TerminusConfigEntry = ConfigEntry[TerminusCoordinator]
 
@@ -50,6 +51,8 @@ class TerminusData:
     playlists: dict[int, TerminusPlaylist] = field(default_factory=dict)
     screens: dict[int, TerminusScreen] = field(default_factory=dict)
     firmware: list[TerminusFirmware] = field(default_factory=list)
+    # Refresh rate each device went to sleep with at its last check-in.
+    sleep_rates: dict[int, int] = field(default_factory=dict)
     full_voltage: float = DEFAULT_FULL_VOLTAGE
     low_battery: int = DEFAULT_LOW_BATTERY
 
@@ -101,6 +104,7 @@ class TerminusCoordinator(DataUpdateCoordinator[TerminusData]):
         self._slow_fetched_at: datetime | None = None
         # Last schedule seen per device, restored when sleep mode is re-enabled.
         self.last_sleep_times: dict[int, tuple[time, time]] = {}
+        self._sleep_rates: dict[int, SleepRate] = {}
 
     def device_identifier(self, device_id: int) -> str:
         """Return the device registry identifier for a Terminus device."""
@@ -137,6 +141,10 @@ class TerminusCoordinator(DataUpdateCoordinator[TerminusData]):
             ) from err
 
         new_data = {device.id: device for device in devices}
+        self._sleep_rates = {device_id: self._sleep_rates.get(device_id, SleepRate()) for device_id in new_data}
+        sleep_rates = {
+            device.id: rate for device in devices if (rate := self._sleep_rates[device.id].update(device)) is not None
+        }
         for device in devices:
             if device.sleep_start_at is not None and device.sleep_stop_at is not None:
                 self.last_sleep_times[device.id] = (
@@ -165,6 +173,7 @@ class TerminusCoordinator(DataUpdateCoordinator[TerminusData]):
             playlists=dict(self._playlists),
             screens=dict(self._screens),
             firmware=list(self._firmware),
+            sleep_rates=sleep_rates,
             full_voltage=float(self.config_entry.options.get(CONF_FULL_VOLTAGE, DEFAULT_FULL_VOLTAGE)),
             low_battery=int(self.config_entry.options.get(CONF_LOW_BATTERY, DEFAULT_LOW_BATTERY)),
         )
